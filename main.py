@@ -45,10 +45,16 @@ def main() -> None:
     target = out_dir / "entry.png"
     shutil.copyfile(SOURCE, target)
 
-    # The grader reads /output as another user: leave the picture and
-    # its folder readable by everyone, whatever the umask was.
+    # The grader reads /output as another user: leave the picture
+    # readable by everyone, whatever the umask was. The output folder
+    # itself is the grader's mount point, owned by root, so chmod on
+    # it fails with EPERM for the program's user; only chmod a folder
+    # this program owns (a local test directory, say).
     target.chmod(0o644)
-    out_dir.chmod(0o755)
+    try:
+        out_dir.chmod(0o755)
+    except PermissionError:
+        pass
 
     written = target.read_bytes()
     assert written == data
